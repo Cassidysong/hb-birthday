@@ -935,7 +935,7 @@
     <li>或在文件所在目录启动本地服务，再访问 localhost 地址：</li>
   </ol>
   <code id="camHelpCmd">python3 -m http.server 8000</code>
-  <code>http://localhost:8000/生日快乐/生日快乐demo3.html</code>
+  <code>http://localhost:8000/生日快乐/生日快乐V1.html</code>
   <div class="help-row">
     <button id="camHelpCopy">复制启动命令</button>
     <button class="primary" id="camHelpClose">我知道了</button>
@@ -4882,7 +4882,7 @@ async function initHandModel(){
     handModel=null;modelReady=false;handSourcesReady=false;
     const detail=(e&&e.message)?e.message:'未知错误';
     setCamGesture('模型加载失败，点击重试',true);
-    showCamHelp('手势模型加载失败（'+detail+'）。页面已内置离线模型，点击左下角摄像头小窗即可重试；若仍失败，请双击「启动摄像头版-demo3.command」以 localhost 打开或检查网络。','手势模型加载失败');
+    showCamHelp('手势模型加载失败（'+detail+'）。页面已内置离线模型，点击左下角摄像头小窗即可重试；若仍失败，请双击「启动摄像头版-V1.command」以 localhost 打开或检查网络。','手势模型加载失败');
     toast('手势模型加载失败，点击左下角摄像头小窗可重试');
     return false;
   }
@@ -4949,7 +4949,7 @@ function gestureLoop(){
       if(modelErrors<3){setCamGesture('模型资源加载失败，重试中…',true);initHandModel();}
       else{
         setCamGesture('模型不可用，点击重试',true);
-        showCamHelp('手势模型资源加载失败，点击左下角摄像头小窗可重试；若仍失败，请双击「启动摄像头版-demo3.command」以 localhost 打开或检查网络。','手势模型不可用');
+        showCamHelp('手势模型资源加载失败，点击左下角摄像头小窗可重试；若仍失败，请双击「启动摄像头版-V1.command」以 localhost 打开或检查网络。','手势模型不可用');
         toast('手势模型资源加载失败，点击左下角摄像头小窗可重试');
       }
     }).finally(()=>{processing=false;});
