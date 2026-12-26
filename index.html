@@ -5122,17 +5122,25 @@ function encodeFriendPayload(){
     return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   }catch(e){return null;}
 }
+/* 静态托管（GitHub Pages / 独立朋友版文件夹 / file://）没有后端，分享只能走「设定编码进链接」 */
+const STATIC_HOST=window.__FRIEND_BUILD__===true||/\.github\.io$/i.test(location.hostname)||location.protocol==='file:';
+/* 生成「朋友版链接」并弹出分享框：设定全部编码在 #s=... 里，朋友打开即带你的定制 */
+function openFriendShareModal(){
+  const code=encodeFriendPayload();
+  if(!code){toast('当前设定数据过大，无法放进链接');return;}
+  /* 链接用当前页面的纯路径（去掉 ?edit=1 等参数）：独立朋友版文件本身即朋友模式，其余页面带 ?friend=1 */
+  const base=location.origin+location.pathname;
+  const url=base+(window.__FRIEND_BUILD__===true?'':'?friend=1')+'#s='+code;
+  showShareModal(url,'这就是「HB生日快乐」朋友版链接：朋友打开后右上角只有「我的定制」，祝福由你写好、不可修改；手势、音乐、视频等功能都完整保留。改完设定后再点一次，会生成一条带最新设定的新链接。');
+  try{const _p=navigator.clipboard&&navigator.clipboard.writeText(url);if(_p&&_p.catch)_p.catch(()=>{});}catch(e){}
+}
 if($('friendLinkBtn')){
   if(IS_READONLY||FRIEND_MODE||location.protocol==='file:')$('friendLinkRow').style.display='none';
-  $('friendLinkBtn').onclick=()=>{
-    const code=encodeFriendPayload();
-    if(!code){toast('当前设定数据过大，无法放进链接');return;}
-    /* 链接用当前页面的纯路径（去掉 ?edit=1 等参数）：独立朋友版文件本身即朋友模式，其余页面带 ?friend=1 */
-    const base=location.origin+location.pathname;
-    const url=base+(window.__FRIEND_BUILD__===true?'':'?friend=1')+'#s='+code;
-    showShareModal(url,'这就是「HB生日快乐」朋友版链接：朋友打开后右上角只有「我的定制」，祝福由你写好、不可修改；手势、音乐、视频等功能都完整保留。改完设定后再点一次，会生成一条带最新设定的新链接。');
-    try{const _p=navigator.clipboard&&navigator.clipboard.writeText(url);if(_p&&_p.catch)_p.catch(()=>{});}catch(e){}
-  };
+  $('friendLinkBtn').onclick=openFriendShareModal;
+}
+/* 静态站上「发给好友」即生成朋友版链接，菜单副标题同步说明 */
+if(STATIC_HOST&&!IS_READONLY){
+  const _ms=$('menuShare');if(_ms){const _sm=_ms.querySelector('small');if(_sm)_sm.textContent='生成「HB生日快乐」朋友版链接 · 好友可手势互动';}
 }
 
 /* ============ 生成只读分享卡：把当下所有设定打包上传，好友免口令查看、可手势互动 ============ */
@@ -5166,17 +5174,24 @@ function showShareModal(url,tip){
 $('menuShare').onclick=()=>{
   if(IS_READONLY)return;
   closeMenu();
+  /* 静态托管（GitHub Pages 等）没有 card/save 后端：直接把设定编进「朋友版链接」 */
+  if(STATIC_HOST){openFriendShareModal();return;}
   toast('正在打包你的贺卡…');
   const payload=JSON.stringify(buildCardSnapshot());
+  const fallback=()=>{
+    if(typeof encodeFriendPayload==='function'){toast('服务器暂时不可用，已改为生成朋友版链接');openFriendShareModal();}
+  };
   fetch('card/save',{method:'POST',headers:{'Content-Type':'application/json'},body:payload})
-    .then(r=>r.json().then(j=>({ok:r.ok,j})))
-    .then(({ok,j})=>{
-      if(!ok||!j.id){toast('生成失败，请稍后重试');return;}
-      const u=new URL(location.href);u.searchParams.set('card',j.id);
-      const url=u.href;
-      showShareModal(url,'提示：好友打开无需口令；截图或转发这个链接即可。你仍可继续修改并重新生成新链接。');
+    .then(r=>r.text().then(t=>{
+      let j=null;try{j=JSON.parse(t);}catch(e){}
+      if(!j||!r.ok||!j.id)throw new Error('bad-response');
+      return j;
+    }))
+    .then(j=>{
+      const u=new URL(location.href);u.searchParams.set('card',j.id);u.searchParams.delete('edit');
+      showShareModal(u.href,'提示：好友打开无需口令；截图或转发这个链接即可。你仍可继续修改并重新生成新链接。');
     })
-    .catch(e=>toast('网络异常，生成失败：'+(e&&e.message||'请检查网络')));
+    .catch(()=>fallback());
 };
 $('shareModalClose').onclick=()=>$('shareModal').classList.remove('show');
 $('shareModal').addEventListener('click',e=>{if(e.target===$('shareModal'))$('shareModal').classList.remove('show');});
